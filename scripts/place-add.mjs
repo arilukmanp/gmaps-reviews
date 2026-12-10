@@ -2,7 +2,7 @@
 // Add or refresh a place against a running service.
 // Usage:
 //   ADMIN_KEY=... SERVICE_URL=http://localhost:1337 pnpm place:add <place_id|cid> [label]
-//   ADMIN_KEY=... SERVICE_URL=https://gmaps-reviews.<sub>.workers.dev pnpm place:add 2006223698496960123 "Embung Krapyak"
+//   ADMIN_KEY=... SERVICE_URL=https://gmaps-reviews.<sub>.workers.dev pnpm place:add 8940768362772546719 "Example place"
 
 const serviceUrl = (process.env.SERVICE_URL ?? "http://localhost:1337").replace(/\/$/, "");
 const adminKey = process.env.ADMIN_KEY;

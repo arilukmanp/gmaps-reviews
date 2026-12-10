@@ -2,13 +2,13 @@
 
 > **For Hermes:** implement task-by-task; keep `docs/specs/SPEC.md` authoritative. Each task ends with the listed verification and a commit.
 
-**Goal:** Ship a single Cloudflare Worker that stores Google Maps place data in D1, refreshes it monthly, seeds a place immediately on registration, and serves it by registered `place_id`/`cid`.
+**Goal:** Ship a single Cloudflare Worker that stores Google Maps place data in D1, refreshes it twice a month, seeds a place immediately on registration, and serves it by registered `place_id`/`cid`.
 
-**Architecture:** Hono app on Workers. Browser Run (Playwright) scrape ported from `~/Agent-Workspace/projects/gmaps-place-spike/src/index.js`. D1 via Drizzle. Alchemy v2 manages Worker + D1 + migrations. Cron `0 3 1 * *` and admin endpoints call one `refreshPlace()` function. Public reads hit the Cache API in front of D1.
+**Architecture:** Hono app on Workers. Browser Run (Playwright) scrape ported from `~/Agent-Workspace/projects/gmaps-place-spike/src/index.js`. D1 via Drizzle. Alchemy v2 manages Worker + D1 + migrations. Cron `0 3 1,15 * *` and admin endpoints call one `refreshPlace()` function. Public reads hit the Cache API in front of D1.
 
 **Tech stack:** TypeScript, Hono, Zod, Drizzle ORM + drizzle-kit, D1, Alchemy (v2), `@cloudflare/playwright`, Vitest + `@cloudflare/vitest-pool-workers`, pnpm, Wrangler.
 
-**Status 2026-12-10:** all phases delivered. Deployed at `https://gmaps-reviews.eiarlabs.workers.dev`; 15 tests green; live scrape verified in production.
+**Status 2026-12-10:** all phases delivered. Deployed at `https://gmaps-reviews.eiarlabs.workers.dev`; 17 tests green. The repo now carries the review `?limit` param, 100 stored reviews per place, and the twice-monthly cron; production still runs the previous build until the next deploy.
 
 ---
 
@@ -82,7 +82,7 @@ Verify: `pnpm check`.
 
 ### Task 2.2: Row-mapping fixtures
 
-**Files:** `test/fixtures/*.json` (saved rows: Nuri Achmad with 1 video, rating-only rows), `test/mapping.test.ts`
+**Files:** `test/fixtures/*.json` (saved rows: Reviewer with 1 video, rating-only rows), `test/mapping.test.ts`
 
 Assert: video separated from photos; empty text dropped; sort order deterministic; avatar/date/photos/videos mapped.
 
@@ -92,7 +92,7 @@ Verify: `pnpm test` passes mapping tests.
 
 **Files:** `scripts/scrape-one.ts` or a dev-only `/__scrape?cid=` route guarded by `ADMIN_KEY`.
 
-Verify once against cid `2006223698496960123`: name "Embung Krapyak", rating 4.3, 20 text reviews, Nuri Achmad has 6 photos + 1 video. Costs ~20 s of browser time.
+Verify once against cid `8940768362772546719`: name "Example place", rating 4.3, up to 100 text reviews, at least one review with photos and a video. Costs ~20 s of browser time.
 
 ---
 
@@ -180,17 +180,17 @@ Verify: against local dev and (later) production.
 ### Task 7.1: Deploy
 
 - Set `ADMIN_KEY` secret; deploy stage; confirm D1 + migrations applied.
-- Register `2006223698496960123` in production; expect 201 and a ready place.
+- Register `8940768362772546719` in production; expect 201 and a ready place.
 
 ### Task 7.2: Production smoke
 
 ```sh
-curl -s https://<host>/v1/places/2006223698496960123 | jq '.place'
+curl -s https://<host>/v1/places/8940768362772546719 | jq '.place'
 curl -s -o /dev/null -w '%{http_code}\n' https://<host>/v1/places/doesnotexist   # expect 404
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<host>/admin/places     # expect 401
 ```
 
-Verify cron appears in the dashboard with `0 3 1 * *`.
+Verify cron appears in the dashboard with `0 3 1,15 * *`.
 
 ---
 
