@@ -11,7 +11,7 @@
   ],
   "vars": {
     "ADMIN_KEY": "test-admin",
-    "REVIEW_LIMIT": "20",
+    "REVIEW_LIMIT": "100",
     "REVIEW_PAGES": "6",
     "CACHE_TTL": "21600"
   }

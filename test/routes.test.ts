@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { places, reviews } from "../database/schema";
 import { createApp } from "../src/app";
 import type { ScrapeResult } from "../src/scraper/places";
 import { resetDb, testEnv } from "./helpers";
@@ -59,7 +60,7 @@ describe("admin routes", () => {
     const res = await call("/admin/places", {
       method: "POST",
       headers: adminHeaders(),
-      body: JSON.stringify({ cid: "2006223698496960123", label: "Test" }),
+      body: JSON.stringify({ cid: "8940768362772546719", label: "Test" }),
     });
     expect(res.status).toBe(201);
     const body = (await res.json()) as any;
@@ -134,6 +135,7 @@ describe("public route", () => {
 
     const byCid = await call("/v1/places/7777777777");
     expect(byCid.status).toBe(200);
+    expect(byCid.headers.get("access-control-allow-origin")).toBe("*");
     const body = (await byCid.json()) as any;
     expect(body.place.name).toBe("Route Place");
     expect(body.place.rating).toBe(4.2);
@@ -154,6 +156,60 @@ describe("public route", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.place.name).toBe("Route Place");
+  });
+
+  it("honors the limit query param, default 20 and cap 100", async () => {
+    const db = await resetDb();
+    const id = crypto.randomUUID();
+    const now = "2026-01-01T00:00:00.000Z";
+
+    await db.insert(places).values({
+      id,
+      cid: "1111222233",
+      name: "Many Reviews",
+      rating: 4.5,
+      totalReviews: 40,
+      status: "ready",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const reviewRows = Array.from({ length: 40 }, (_, i) => ({
+      placeId: id,
+      reviewId: `rv-${i}`,
+      author: `a${i}`,
+      avatarUrl: null,
+      rating: 5 - Math.floor(i / 10),
+      url: null,
+      text: `t${i}`,
+      postedAt: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`,
+      relativeDate: "x",
+      photos: "[]",
+      videos: "[]",
+      ownerResponse: null,
+      fetchedAt: now,
+    }));
+    // D1 caps bound parameters per query at 100, and each row binds 13.
+    for (let i = 0; i < reviewRows.length; i += 7) {
+      await db.insert(reviews).values(reviewRows.slice(i, i + 7));
+    }
+
+    const def = await call("/v1/places/1111222233");
+    expect(def.status).toBe(200);
+    expect(((await def.json()) as any).reviews).toHaveLength(20);
+
+    const five = await call("/v1/places/1111222233?limit=5");
+    expect(((await five.json()) as any).reviews).toHaveLength(5);
+
+    const all = await call("/v1/places/1111222233?limit=999");
+    const allBody = (await all.json()) as any;
+    expect(allBody.reviews).toHaveLength(40);
+    expect(allBody.reviews.map((r: any) => r.rating)).toEqual([
+      ...Array(10).fill(5),
+      ...Array(10).fill(4),
+      ...Array(10).fill(3),
+      ...Array(10).fill(2),
+    ]);
   });
 
   it("does not serve or scrape an unregistered id", async () => {

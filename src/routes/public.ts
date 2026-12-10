@@ -1,10 +1,14 @@
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { cors } from "hono/cors";
+import { eq, desc } from "drizzle-orm";
 import { reviews } from "../../database/schema";
 import type { ReviewRow } from "../../database/schema";
 import { getDb } from "../db/client";
 import type { Env } from "../env";
 import { findPlace } from "../services/register";
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
 
 function serializeReview(row: ReviewRow) {
   return {
@@ -24,10 +28,19 @@ function serializeReview(row: ReviewRow) {
 export function publicRoutes() {
   const app = new Hono<{ Bindings: Env }>();
 
+  // Read-only public data, meant to be fetched from client sites.
+  app.use("*", cors());
+
   app.get("/places/:id", async (c) => {
     const db = getDb(c.env.DB);
     const place = await findPlace(db, c.req.param("id"));
     if (!place) return c.json({ error: "not_found" }, 404);
+
+    const requested = Number(c.req.query("limit"));
+    const limit = Math.min(
+      Math.max(Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : DEFAULT_LIMIT, 1),
+      MAX_LIMIT,
+    );
 
     const body = {
       place: {
@@ -41,9 +54,14 @@ export function publicRoutes() {
       },
       reviews:
         place.status === "ready"
-          ? (await db.select().from(reviews).where(eq(reviews.placeId, place.id))).map(
-              serializeReview,
-            )
+          ? (
+              await db
+                .select()
+                .from(reviews)
+                .where(eq(reviews.placeId, place.id))
+                .orderBy(desc(reviews.rating), desc(reviews.postedAt))
+                .limit(limit)
+            ).map(serializeReview)
           : [],
     };
 
