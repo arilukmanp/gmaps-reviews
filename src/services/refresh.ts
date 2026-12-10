@@ -5,10 +5,7 @@ import type { Db } from "../db/client";
 import type { Env } from "../env";
 import { scrapePlace, type ScrapeResult } from "../scraper/places";
 
-export type ScrapeFn = (
-  env: Env,
-  input: { placeId?: string | null; cid?: string | null },
-) => Promise<ScrapeResult>;
+export type ScrapeFn = (env: Env, input: { cid: string }) => Promise<ScrapeResult>;
 
 export type Trigger = "admin" | "cron" | "refresh";
 
@@ -45,12 +42,12 @@ export async function refreshPlace(
   try {
     let result: ScrapeResult;
     try {
-      result = await scrape(ctx.env, { placeId: place.placeId, cid: place.cid });
+      result = await scrape(ctx.env, { cid: place.cid });
     } catch (err) {
       // Free-plan Browser Run allows 1 new browser per 20s.
       if (String(err).includes("429")) {
         await sleep(35_000);
-        result = await scrape(ctx.env, { placeId: place.placeId, cid: place.cid });
+        result = await scrape(ctx.env, { cid: place.cid });
       } else {
         throw err;
       }
@@ -89,9 +86,8 @@ export async function refreshPlace(
         name: result.place.name,
         rating: result.place.rating,
         totalReviews: result.place.totalReviews,
-        // Keep the identifier the admin registered; only fill gaps.
-        cid: place.cid ?? result.place.cid,
-        placeId: place.placeId ?? result.place.placeId,
+        // cid is the registered key; a scrape never changes it.
+        cid: place.cid,
         status: "ready",
         lastFetchedAt: fetchedAt,
         lastError: null,

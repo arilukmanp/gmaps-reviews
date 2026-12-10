@@ -13,8 +13,7 @@ export interface RegisterContext {
 }
 
 export interface RegisterInput {
-  placeId?: string;
-  cid?: string;
+  cid: string;
   label?: string;
 }
 
@@ -29,7 +28,7 @@ export async function findPlace(db: Db, id: string): Promise<PlaceRow | null> {
   const rows = await db
     .select()
     .from(places)
-    .where(or(eq(places.id, id), eq(places.placeId, id), eq(places.cid, id)))
+    .where(or(eq(places.id, id), eq(places.cid, id)))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -39,15 +38,9 @@ export async function registerPlace(
   input: RegisterInput,
 ): Promise<RegisterOutcome> {
   const now = ctx.now ?? (() => new Date());
-  const placeId = input.placeId?.trim() ?? null;
-  const cid = input.cid?.trim() ?? null;
+  const cid = input.cid.trim();
 
-  const existingRows = await ctx.db
-    .select()
-    .from(places)
-    .where(placeId ? eq(places.placeId, placeId) : eq(places.cid, cid as string))
-    .limit(1);
-
+  const existingRows = await ctx.db.select().from(places).where(eq(places.cid, cid)).limit(1);
   if (existingRows[0]) {
     return { place: existingRows[0], created: false, reviews: 0 };
   }
@@ -57,7 +50,6 @@ export async function registerPlace(
 
   await ctx.db.insert(places).values({
     id,
-    placeId,
     cid,
     label: input.label?.trim() || null,
     status: "pending",

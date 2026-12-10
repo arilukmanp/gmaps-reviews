@@ -1,6 +1,4 @@
-import { sql } from "drizzle-orm";
 import {
-  check,
   index,
   integer,
   primaryKey,
@@ -9,26 +7,19 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-export const places = sqliteTable(
-  "places",
-  {
-    id: text("id").primaryKey(),
-    placeId: text("place_id").unique(),
-    cid: text("cid").unique(),
-    label: text("label"),
-    name: text("name"),
-    rating: real("rating"),
-    totalReviews: integer("total_reviews"),
-    status: text("status").notNull().default("pending"),
-    lastFetchedAt: text("last_fetched_at"),
-    lastError: text("last_error"),
-    createdAt: text("created_at").notNull(),
-    updatedAt: text("updated_at").notNull(),
-  },
-  (t) => [
-    check("places_key_check", sql`${t.placeId} is not null or ${t.cid} is not null`),
-  ],
-);
+export const places = sqliteTable("places", {
+  id: text("id").primaryKey(),
+  cid: text("cid").notNull().unique(),
+  label: text("label"),
+  name: text("name"),
+  rating: real("rating"),
+  totalReviews: integer("total_reviews"),
+  status: text("status").notNull().default("pending"),
+  lastFetchedAt: text("last_fetched_at"),
+  lastError: text("last_error"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
 
 export const reviews = sqliteTable(
   "reviews",

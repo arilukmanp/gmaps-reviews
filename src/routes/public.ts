@@ -44,7 +44,6 @@ export function publicRoutes() {
 
     const body = {
       place: {
-        place_id: place.placeId,
         cid: place.cid,
         name: place.name,
         rating: place.rating,

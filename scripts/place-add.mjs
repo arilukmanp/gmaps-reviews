@@ -1,20 +1,20 @@
 #!/usr/bin/env node
-// Add or refresh a place against a running service.
+// Add a place against a running service.
 // Usage:
-//   ADMIN_KEY=... SERVICE_URL=http://localhost:1337 pnpm place:add <place_id|cid> [label]
-//   ADMIN_KEY=... SERVICE_URL=https://gmaps-reviews.<sub>.workers.dev pnpm place:add 8940768362772546719 "Example place"
+//   ADMIN_KEY=... SERVICE_URL=http://localhost:1337 pnpm place:add 8940768362772546719 "Example place"
+//   ADMIN_KEY=... SERVICE_URL=https://<your-worker>.workers.dev pnpm place:add 8940768362772546719 "Example place"
 
 const serviceUrl = (process.env.SERVICE_URL ?? "http://localhost:1337").replace(/\/$/, "");
 const adminKey = process.env.ADMIN_KEY;
-const id = process.argv[2];
+const cid = process.argv[2];
 const label = process.argv[3];
 
-if (!adminKey || !id) {
-  console.error("usage: ADMIN_KEY=... [SERVICE_URL=...] pnpm place:add <place_id|cid> [label]");
+if (!adminKey || !cid || !/^\d+$/.test(cid)) {
+  console.error("usage: ADMIN_KEY=... [SERVICE_URL=...] pnpm place:add <decimal-cid> [label]");
   process.exit(1);
 }
 
-const body = /^\d+$/.test(id) ? { cid: id } : { place_id: id };
+const body = { cid };
 if (label) body.label = label;
 
 const res = await fetch(`${serviceUrl}/admin/places`, {

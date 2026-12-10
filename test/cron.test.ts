@@ -6,7 +6,7 @@ import { resetDb, testEnv } from "./helpers";
 import type { Db } from "../src/db/client";
 
 const ok = (name: string): ScrapeResult => ({
-  place: { cid: `0x1:0x${name}`, placeId: null, name, rating: 4, totalReviews: 10 },
+  place: { cid: `0x1:0x${name}`, name, rating: 4, totalReviews: 10 },
   reviews: [
     {
       reviewId: `r-${name}`,

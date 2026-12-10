@@ -34,7 +34,6 @@ export interface ScrapedReview {
 export interface ScrapeResult {
   place: {
     cid: string | null;
-    placeId: string | null;
     name: string;
     rating: number | null;
     totalReviews: number | null;
@@ -54,14 +53,9 @@ export interface ScrapeOptions {
   pages?: number;
 }
 
-function targetUrl(input: { placeId?: string | null; cid?: string | null }): string {
-  if (input.placeId) {
-    return `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(input.placeId)}&hl=en`;
-  }
-  if (input.cid) {
-    return `https://www.google.com/maps?cid=${input.cid}&hl=en`;
-  }
-  throw new ScrapeError("placeId or cid required");
+function targetUrl(cid: string): string {
+  if (!cid) throw new ScrapeError("cid required");
+  return `https://www.google.com/maps?cid=${cid}&hl=en`;
 }
 
 export function selectReviews(reviews: ScrapedReview[], limit: number): ScrapedReview[] {
@@ -82,7 +76,7 @@ export function selectReviews(reviews: ScrapedReview[], limit: number): ScrapedR
 
 export async function scrapePlace(
   env: Env,
-  input: { placeId?: string | null; cid?: string | null },
+  input: { cid: string },
   options: ScrapeOptions = {},
 ): Promise<ScrapeResult> {
   const limit = Math.min(Math.max(options.limit ?? Number(env.REVIEW_LIMIT ?? 20), 1), 100);
@@ -97,7 +91,7 @@ export async function scrapePlace(
       viewport: { width: 1280, height: 900 },
     });
     const page = await context.newPage();
-    await page.goto(targetUrl(input), { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.goto(targetUrl(input.cid), { waitUntil: "domcontentloaded", timeout: 30000 });
     await page.waitForTimeout(5000);
 
     // Search pages need one click into the first result.
@@ -167,7 +161,7 @@ export async function scrapePlace(
       };
     });
 
-    const cid = /!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i.exec(meta.href)?.[1] ?? input.cid ?? null;
+    const cid = /!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i.exec(meta.href)?.[1] ?? input.cid;
 
     const fetched = cid
       ? await page.evaluate(
@@ -243,8 +237,7 @@ export async function scrapePlace(
 
     return {
       place: {
-        cid,
-        placeId: input.placeId ?? null,
+        cid: input.cid,
         name: meta.title.replace(/\s*-\s*Google Maps$/, ""),
         rating: meta.rating,
         totalReviews: meta.totalReviews,

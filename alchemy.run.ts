@@ -18,7 +18,7 @@ export default Alchemy.Stack(
     const worker = yield* Cloudflare.Worker("gmaps-reviews", {
       name: "gmaps-reviews",
       main: "./src/index.ts",
-      crons: ["0 3 1,15 * *"],
+      crons: ["0 19 1,15 * *"],
       env: {
         DB: db,
         BROWSER: Cloudflare.Browser(),

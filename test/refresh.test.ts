@@ -9,7 +9,6 @@ import type { Db } from "../src/db/client";
 const scraped: ScrapeResult = {
   place: {
     cid: "0x1:0x2",
-    placeId: "ChIJtestplace01",
     name: "Test Place",
     rating: 4.5,
     totalReviews: 1200,
@@ -82,7 +81,6 @@ describe("refreshPlace", () => {
         scrape: async () => ({
           place: {
             cid: "0x1:0x2",
-            placeId: null,
             name: "Brand New Place",
             rating: null,
             totalReviews: null,

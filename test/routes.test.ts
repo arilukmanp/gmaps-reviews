@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { places, reviews } from "../database/schema";
+import { eq } from "drizzle-orm";
+import { places, reviews, runs } from "../database/schema";
 import { createApp } from "../src/app";
+import type { Db } from "../src/db/client";
 import type { ScrapeResult } from "../src/scraper/places";
 import { resetDb, testEnv } from "./helpers";
 
 const fakeScrape = async (): Promise<ScrapeResult> => ({
   place: {
-    cid: "0xabc:0xdef",
-    placeId: "ChIJrouteplace1",
+    cid: "8940768362772546719",
     name: "Route Place",
     rating: 4.2,
     totalReviews: 321,
@@ -38,8 +39,10 @@ const adminHeaders = () => ({
 });
 
 describe("admin routes", () => {
+  let db: Db;
+
   beforeEach(async () => {
-    await resetDb();
+    db = await resetDb();
   });
 
   it("401 without the admin key", async () => {
@@ -47,11 +50,20 @@ describe("admin routes", () => {
     expect(res.status).toBe(401);
   });
 
-  it("400 without an identifier", async () => {
+  it("400 without a cid", async () => {
     const res = await call("/admin/places", {
       method: "POST",
       headers: adminHeaders(),
       body: JSON.stringify({ label: "nope" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("400 for a cid that is not decimal", async () => {
+    const res = await call("/admin/places", {
+      method: "POST",
+      headers: adminHeaders(),
+      body: JSON.stringify({ cid: "ChIJnotacomment" }),
     });
     expect(res.status).toBe(400);
   });
@@ -66,6 +78,7 @@ describe("admin routes", () => {
     const body = (await res.json()) as any;
     expect(body.place.name).toBe("Route Place");
     expect(body.place.status).toBe("ready");
+    expect(body.place.place_id).toBeUndefined();
     expect(body.reviews).toBe(1);
   });
 
@@ -95,7 +108,7 @@ describe("admin routes", () => {
     expect(calls).toBe(1);
   });
 
-  it("deletes a place", async () => {
+  it("deletes a place together with its reviews and runs", async () => {
     const created = await call("/admin/places", {
       method: "POST",
       headers: adminHeaders(),
@@ -103,20 +116,29 @@ describe("admin routes", () => {
     });
     const { place } = (await created.json()) as any;
 
+    expect(await db.select().from(reviews).where(eq(reviews.placeId, place.id))).toHaveLength(1);
+    expect(await db.select().from(runs).where(eq(runs.placeId, place.id))).toHaveLength(1);
+
     const del = await call(`/admin/places/${place.id}`, {
       method: "DELETE",
       headers: adminHeaders(),
     });
     expect(del.status).toBe(204);
 
-    const gone = await call(`/v1/places/5555555555`);
+    expect(await db.select().from(reviews).where(eq(reviews.placeId, place.id))).toHaveLength(0);
+    expect(await db.select().from(runs).where(eq(runs.placeId, place.id))).toHaveLength(0);
+    expect(await db.select().from(places).where(eq(places.id, place.id))).toHaveLength(0);
+
+    const gone = await call("/v1/places/5555555555");
     expect(gone.status).toBe(404);
   });
 });
 
 describe("public route", () => {
+  let db: Db;
+
   beforeEach(async () => {
-    await resetDb();
+    db = await resetDb();
   });
 
   it("returns 404 for an unknown identifier", async () => {
@@ -125,7 +147,7 @@ describe("public route", () => {
     expect(await res.json()).toEqual({ error: "not_found" });
   });
 
-  it("serves a registered place by cid and by place_id", async () => {
+  it("serves a registered place by cid", async () => {
     const reg = await call("/admin/places", {
       method: "POST",
       headers: adminHeaders(),
@@ -137,6 +159,8 @@ describe("public route", () => {
     expect(byCid.status).toBe(200);
     expect(byCid.headers.get("access-control-allow-origin")).toBe("*");
     const body = (await byCid.json()) as any;
+    expect(body.place.cid).toBe("7777777777");
+    expect(body.place.place_id).toBeUndefined();
     expect(body.place.name).toBe("Route Place");
     expect(body.place.rating).toBe(4.2);
     expect(body.reviews).toHaveLength(1);
@@ -144,22 +168,7 @@ describe("public route", () => {
     expect(body.reviews[0].url).toBe("https://www.google.com/maps/reviews/data=rv1");
   });
 
-  it("serves a registered place by place_id", async () => {
-    const reg = await call("/admin/places", {
-      method: "POST",
-      headers: adminHeaders(),
-      body: JSON.stringify({ place_id: "ChIJregistered1" }),
-    });
-    expect(reg.status, await reg.clone().text()).toBe(201);
-
-    const res = await call("/v1/places/ChIJregistered1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as any;
-    expect(body.place.name).toBe("Route Place");
-  });
-
   it("honors the limit query param, default 20 and cap 100", async () => {
-    const db = await resetDb();
     const id = crypto.randomUUID();
     const now = "2026-01-01T00:00:00.000Z";
 

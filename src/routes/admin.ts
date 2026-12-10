@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { places } from "../../database/schema";
+import { places, reviews, runs } from "../../database/schema";
 import type { PlaceRow } from "../../database/schema";
 import { getDb } from "../db/client";
 import type { Env } from "../env";
@@ -9,20 +9,14 @@ import { requireAdmin } from "../middleware/admin-auth";
 import { refreshPlace, type ScrapeFn } from "../services/refresh";
 import { findPlace, registerPlace } from "../services/register";
 
-const registerBody = z
-  .object({
-    place_id: z.string().trim().min(6).optional(),
-    cid: z.string().trim().regex(/^\d+$/).optional(),
-    label: z.string().trim().max(120).optional(),
-  })
-  .refine((v) => Boolean(v.place_id || v.cid), {
-    message: "place_id or cid is required",
-  });
+const registerBody = z.object({
+  cid: z.string().trim().regex(/^\d+$/, "cid must be a decimal Google Maps cid"),
+  label: z.string().trim().max(120).optional(),
+});
 
 export function serializePlace(place: PlaceRow) {
   return {
     id: place.id,
-    place_id: place.placeId,
     cid: place.cid,
     label: place.label,
     name: place.name,
@@ -49,11 +43,7 @@ export function adminRoutes(deps: { scrape?: ScrapeFn } = {}) {
     const db = getDb(c.env.DB);
     const outcome = await registerPlace(
       { db, env: c.env, scrape: deps.scrape },
-      {
-        placeId: parsed.data.place_id,
-        cid: parsed.data.cid,
-        label: parsed.data.label,
-      },
+      { cid: parsed.data.cid, label: parsed.data.label },
     );
 
     const status = !outcome.created ? 200 : outcome.error ? 502 : 201;
@@ -96,7 +86,14 @@ export function adminRoutes(deps: { scrape?: ScrapeFn } = {}) {
     const db = getDb(c.env.DB);
     const place = await findPlace(db, c.req.param("id"));
     if (!place) return c.json({ error: "not_found" }, 404);
-    await db.delete(places).where(eq(places.id, place.id));
+
+    // Explicit, keyed by cid's place row: reviews first, then runs, then the place.
+    await db.batch([
+      db.delete(reviews).where(eq(reviews.placeId, place.id)),
+      db.delete(runs).where(eq(runs.placeId, place.id)),
+      db.delete(places).where(eq(places.id, place.id)),
+    ] as never);
+
     return c.body(null, 204);
   });
 
