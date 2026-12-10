@@ -2,13 +2,13 @@
 
 > **For Hermes:** implement task-by-task; keep `docs/specs/SPEC.md` authoritative. Each task ends with the listed verification and a commit.
 
-**Goal:** Ship a single Cloudflare Worker that stores Google Maps place data in D1, refreshes it twice a month, seeds a place immediately on registration, and serves it by registered `place_id`/`cid`.
+**Goal:** Ship a single Cloudflare Worker that stores Google Maps place data in D1, refreshes it twice a month, seeds a place immediately on registration, and serves it by registered cid.
 
-**Architecture:** Hono app on Workers. Browser Run (Playwright) scrape ported from `~/Agent-Workspace/projects/gmaps-place-spike/src/index.js`. D1 via Drizzle. Alchemy v2 manages Worker + D1 + migrations. Cron `0 3 1,15 * *` and admin endpoints call one `refreshPlace()` function. Public reads hit the Cache API in front of D1.
+**Architecture:** Hono app on Workers. Browser Run (Playwright) scrape ported from an earlier internal spike. D1 via Drizzle. Alchemy v2 manages Worker + D1 + migrations. Cron `0 19 1,15 * *` and admin endpoints call one `refreshPlace()` function. Public reads hit the Cache API in front of D1.
 
 **Tech stack:** TypeScript, Hono, Zod, Drizzle ORM + drizzle-kit, D1, Alchemy (v2), `@cloudflare/playwright`, Vitest + `@cloudflare/vitest-pool-workers`, pnpm, Wrangler.
 
-**Status 2026-12-10:** all phases delivered. Deployed at `https://gmaps-reviews.eiarlabs.workers.dev`; 17 tests green. The repo now carries the review `?limit` param, 100 stored reviews per place, and the twice-monthly cron; production still runs the previous build until the next deploy.
+**Status 2026-12-10:** all phases delivered; 17 tests green. The repo carries the review `?limit` param, up to 100 stored reviews per place, cid-only identifiers, and the twice-monthly cron.
 
 ---
 
@@ -51,10 +51,8 @@ Record: one canonical deploy command, stage name, worker name (`gmaps-reviews`),
 
 **Files:** `database/schema.ts`, `database/drizzle.config.ts`
 
-- Tables per SPEC §5: `places`, `reviews` (composite PK `place_id`+`review_id`, FK cascade), `runs`.
-- Explicit index names (`places_place_id_idx`, `reviews_place_id_idx`, `runs_place_id_idx`).
-- CHECK: at least one of `place_id`/`cid` non-null.
-
+- Tables per SPEC §5: `places`, `reviews` (composite PK of place row + `review_id`), `runs`.
+- Explicit index names (`reviews_place_id_idx`, `runs_place_id_idx`).
 Verify: `pnpm db:generate` emits `database/migrations/0000_*.sql` containing 3 CREATE TABLEs.
 
 ### Task 1.2: Migration applies + DB client
@@ -72,9 +70,9 @@ Verify: `pnpm test` passes the migration test; `alchemy dev` boots with an empty
 
 ### Task 2.1: Port the scraper
 
-**Files:** `src/scrapers/places.ts` (port), reference `~/Agent-Workspace/projects/gmaps-place-spike/src/index.js`
+**Files:** `src/scrapers/places.ts` (port), reference implementation from an earlier internal spike
 
-- `scrapePlace(env, { placeId?, cid? }) → { place: { cid, placeId?, name, rating, totalReviews }, reviews: [...] }`
+- `scrapePlace(env, { cid }) → { place: { cid, name, rating, totalReviews }, reviews: [...] }`
 - Keep: place-header parse scoped to the tab panel; datastore request shape; media split (6th slot = video); text-only filter; rating desc + date desc sort; `limit`/`pages` from env.
 - Throw typed errors (`ScrapeError`) with a short message; never return partial garbage.
 
@@ -139,7 +137,7 @@ Verify: route tests — 401 without key, 201 new, 200 duplicate, 400 invalid bod
 
 **Files:** `src/routes/public.ts`
 
-- Resolve by `place_id` or `cid`; 404 unknown; 200 registered (even pending, with status).
+- Resolve by `cid` (or the internal uuid); 404 unknown; 200 registered (even pending, with status).
 - Cache API wrapper with `CACHE_TTL`; JSON shape per SPEC §8.
 
 Verify: tests for hit/miss/unknown; second request served from cache.
@@ -190,7 +188,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://<host>/v1/places/doesnotexist  
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<host>/admin/places     # expect 401
 ```
 
-Verify cron appears in the dashboard with `0 3 1,15 * *`.
+Verify cron appears in the dashboard with `0 19 1,15 * *`.
 
 ---
 

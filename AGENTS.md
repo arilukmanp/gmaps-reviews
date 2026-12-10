@@ -11,7 +11,7 @@
 
 ## Adding a place
 
-Documented in `README.md`; the canonical write path is `POST /admin/places` with `X-Admin-Key`. Also keep a `pnpm place:add` script that wraps the same request so local and remote use one procedure.
+Documented in `README.md` as plain curl calls. The canonical write path is `POST /admin/places` with `X-Admin-Key`; `scripts/place-add.mjs` is a thin wrapper around the same request.
 
 ## Docs
 

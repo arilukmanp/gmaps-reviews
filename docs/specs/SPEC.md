@@ -4,13 +4,13 @@ Status: draft for build. Last updated 2026-12-10.
 
 ## 1. Purpose
 
-Serve Google Maps place data (name, rating, total reviews, selected reviews with photos and video URLs) to several of Ari's projects through one Worker, so the Google key is never needed and scraping runs in one place on one schedule.
+Serve Google Maps place data (name, rating, total reviews, selected reviews with photos and video URLs) to any number of client sites through one Worker, so no Google key is needed and scraping runs in one place on one schedule.
 
 ## 2. Scope
 
 In scope:
 
-- Register a place once (place_id or decimal cid), scrape it immediately.
+- Register a place once by decimal cid, scrape it immediately.
 - Refresh every registered place twice a month via cron.
 - Public read API by registered identifier.
 - D1 persistence, HTTP caching, admin-only writes.
@@ -27,11 +27,10 @@ Non-goals:
 
 | Term | Example | Notes |
 |---|---|---|
-| `place_id` | `ChIJj61dQgK6j4AR4GeTYWZsKWw` | Canonical Google id, used in `maps/place/?q=place_id:...` |
-| `cid` | `8940768362772546719` | Decimal feature id, used in `maps?cid=...`; maps to `0x…:0x…` |
-| `key` | `place_id` or `cid` | The identifier the admin registered; it is also the lookup key |
+| `cid` | `8940768362772546719` | Decimal feature id, used in `maps?cid=...`; resolved to the `0x…:0x…` feature id on the place page |
+| `key` | `8940768362772546719` | The cid the admin registered; it is also the lookup key and never changes |
 
-Registration accepts either. The value you register becomes the lookup key; a scrape updates the stored data but never overwrites that key. The service does not derive a `place_id` from a `cid` (or vice versa), so `place_id` stays empty for places registered by cid and the public route resolves by whatever was registered.
+Registration takes a decimal cid. A scrape updates the stored data but never overwrites the key.
 
 ## 4. Architecture
 
@@ -62,8 +61,7 @@ One Worker owns everything. No VPS, no second service.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT PK | `crypto.randomUUID()` |
-| `place_id` | TEXT UNIQUE NULL | `ChIJ…` |
-| `cid` | TEXT UNIQUE NULL | decimal string |
+| `cid` | TEXT NOT NULL UNIQUE | decimal string |
 | `label` | TEXT NULL | human label for the admin list |
 | `name` | TEXT NULL | scraped place name |
 | `rating` | REAL NULL | 1.0–5.0 |
@@ -74,15 +72,13 @@ One Worker owns everything. No VPS, no second service.
 | `created_at` | TEXT NOT NULL | ISO 8601 |
 | `updated_at` | TEXT NOT NULL | ISO 8601 |
 
-At least one of `place_id` / `cid` non-null (CHECK constraint).
-
 ### reviews
 
 Replaced per place on each successful refresh.
 
 | Column | Type | Notes |
 |---|---|---|
-| `place_id` | TEXT NOT NULL FK → places.id ON DELETE CASCADE | internal uuid |
+| `place_id` | TEXT NOT NULL FK → places.id ON DELETE CASCADE | internal place row id, not a Google id |
 | `review_id` | TEXT NOT NULL | Google review id; PK (`place_id`,`review_id`) |
 | `author` | TEXT | |
 | `avatar_url` | TEXT NULL | |
@@ -103,7 +99,7 @@ Only reviews with non-empty text are stored.
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT PK | uuid |
-| `place_id` | TEXT NOT NULL FK → places.id ON DELETE CASCADE | |
+| `place_id` | TEXT NOT NULL FK → places.id ON DELETE CASCADE | internal place row id, not a Google id |
 | `trigger` | TEXT NOT NULL | `cron` \| `admin` \| `refresh` |
 | `status` | TEXT NOT NULL | `success` \| `error` |
 | `reviews_saved` | INTEGER | |
@@ -113,13 +109,13 @@ Only reviews with non-empty text are stored.
 
 ## 6. Scrape contract
 
-Port of `~/Agent-Workspace/projects/gmaps-place-spike/src/index.js`.
+Port of an earlier internal spike.
 
-Input: one place, identified by `cid` or `place_id`.
+Input: one place, identified by its decimal `cid`.
 
 Steps:
 
-1. Open `https://www.google.com/maps/place/?q=place_id:<id>&hl=en` (place_id) or `https://www.google.com/maps?cid=<cid>&hl=en`.
+1. Open `https://www.google.com/maps?cid=<cid>&hl=en`.
 2. If a search list appears, click the first result.
 3. Read place header from the tab panel: name, rating, total reviews (scoped parse; related-place cards must not hijack it).
 4. Extract `cid` from the final URL (`!1s0x…:0x…`).
@@ -144,7 +140,7 @@ Limits: ~20–30 s of browser time per place. Free plan = 10 browser-minutes/day
 
 | Trigger | When | Behavior |
 |---|---|---|
-| Cron | `0 3 1,15 * *` (1st and 15th, 10:00 WIB) | Refresh every registered place sequentially, 25 s apart |
+| Cron | `0 19 1,15 * *` (19:00 UTC on the 1st and 15th) | Refresh every registered place sequentially, 25 s apart |
 | Register | `POST /admin/places` | Insert row, then refresh inline (bounded 90 s); respond with the result |
 | Manual refresh | `POST /admin/places/:id/refresh` | Same refresh, inline, same bound |
 
@@ -161,16 +157,10 @@ Public surface: only `GET /v1/places/:id` is unauthenticated. Every `/admin/*` r
 `POST /admin/places`
 
 ```json
-{ "place_id": "ChIJ…", "label": "Wisata Borobudur" }
-```
-
-or
-
-```json
 { "cid": "8940768362772546719", "label": "Example place" }
 ```
 
-- 201: `{ "place": { "id", "place_id", "cid", "name", "rating", "total_reviews", "status", "last_fetched_at" }, "reviews": <count> }`
+- 201: `{ "place": { "id", "cid", "name", "rating", "total_reviews", "status", "last_fetched_at" }, "reviews": <count> }`
 - 200: already registered → returns existing row (no duplicate scrape)
 - 400: neither identifier, or malformed
 - 401: missing/wrong admin key
@@ -178,20 +168,19 @@ or
 
 `GET /admin/places` → `{ "places": [ …same shape… ] }`
 
-`POST /admin/places/:id/refresh` → same body as register; `:id` is the internal uuid, place_id, or cid.
+`POST /admin/places/:id/refresh` → same body as register; `:id` is the internal uuid or the cid.
 
 `DELETE /admin/places/:id` → 204; cascades reviews and runs.
 
 ### Public
 
-`GET /v1/places/:id` where `:id` is the registered `place_id` or `cid`. Optional `?limit=` sets how many reviews come back: default 20, minimum 1, maximum 100 (the number stored per place).
+`GET /v1/places/:id` where `:id` is the registered `cid`. Optional `?limit=` sets how many reviews come back: default 20, minimum 1, maximum 100 (the number stored per place).
 
 200:
 
 ```json
 {
   "place": {
-    "place_id": "ChIJ…",
     "cid": "8940768362772546719",
     "name": "Example place",
     "rating": 4.3,
@@ -257,7 +246,7 @@ No Google key.
 
 - [ ] `POST /admin/places` with a cid returns 201 and a ready place with up to 100 text reviews within 90 s.
 - [ ] Same place registered twice returns 200 and one row.
-- [ ] `GET /v1/places/<place_id>` and `<cid>` return identical data.
+- [ ] `GET /v1/places/<cid>` returns the stored data; an unregistered cid returns 404.
 - [ ] Unknown id → 404 `{"error":"not_found"}` and no browser launch (verified via logs).
 - [ ] Missing/wrong admin key → 401.
 - [ ] Cron handler refreshes all places, writes one `runs` row each, and leaves other places untouched when one fails.
