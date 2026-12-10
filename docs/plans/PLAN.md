@@ -8,6 +8,8 @@
 
 **Tech stack:** TypeScript, Hono, Zod, Drizzle ORM + drizzle-kit, D1, Alchemy (v2), `@cloudflare/playwright`, Vitest + `@cloudflare/vitest-pool-workers`, pnpm, Wrangler.
 
+**Status 2026-12-10:** all phases delivered. Deployed at `https://gmaps-reviews.eiarlabs.workers.dev`; 15 tests green; live scrape verified in production.
+
 ---
 
 ## Phase 0 — Bootstrap and risk checks

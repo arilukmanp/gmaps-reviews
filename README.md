@@ -4,6 +4,12 @@ A small Cloudflare Workers service that keeps a registry of Google Maps places a
 
 Public surface is read-only: exactly one endpoint, `GET /v1/places/:id`. Adding a place is admin-only (`X-Admin-Key`).
 
+Live: https://gmaps-reviews.eiarlabs.workers.dev
+
+## Admin key
+
+The production key is generated at deploy time and stored in `.dev.vars` (gitignored) for local use. Set `ADMIN_KEY` in the deploy environment to rotate it; the Worker reads it as a secret binding.
+
 No Google Places API key is involved: the source is the public Maps frontend itself.
 
 ## Docs

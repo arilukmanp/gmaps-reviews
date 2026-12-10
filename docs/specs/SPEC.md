@@ -29,9 +29,9 @@ Non-goals:
 |---|---|---|
 | `place_id` | `ChIJj61dQgK6j4AR4GeTYWZsKWw` | Canonical Google id, used in `maps/place/?q=place_id:...` |
 | `cid` | `2006223698496960123` | Decimal feature id, used in `maps?cid=...`; maps to `0x…:0x…` |
-| `key` | `place_id` or `cid` | Whatever the admin registered; both are stored and both resolve |
+| `key` | `place_id` or `cid` | The identifier the admin registered; it is also the lookup key |
 
-Registration accepts either. After the first successful scrape both columns are filled, and the public API resolves by either.
+Registration accepts either. The value you register becomes the lookup key; a scrape updates the stored data but never overwrites that key. The service does not derive a `place_id` from a `cid` (or vice versa), so `place_id` stays empty for places registered by cid and the public route resolves by whatever was registered.
 
 ## 4. Architecture
 
@@ -183,7 +183,7 @@ or
 
 ### Public
 
-`GET /v1/places/:id` where `:id` is a registered `place_id` or `cid`.
+`GET /v1/places/:id` where `:id` is the registered `place_id` or `cid`.
 
 200:
 
