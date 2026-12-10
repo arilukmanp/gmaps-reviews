@@ -1,6 +1,7 @@
 {
   "name": "gmaps-reviews",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
