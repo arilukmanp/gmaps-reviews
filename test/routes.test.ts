@@ -30,10 +30,10 @@ const fakeScrape = async (): Promise<ScrapeResult> => ({
 const app = createApp({ scrape: fakeScrape });
 const call = (path: string, init: RequestInit = {}) => app.request(path, init, testEnv);
 
-const adminHeaders = {
+const adminHeaders = () => ({
   "content-type": "application/json",
-  "x-admin-key": "test-admin",
-};
+  "x-admin-key": testEnv.ADMIN_KEY,
+});
 
 describe("admin routes", () => {
   beforeEach(async () => {
@@ -48,7 +48,7 @@ describe("admin routes", () => {
   it("400 without an identifier", async () => {
     const res = await call("/admin/places", {
       method: "POST",
-      headers: adminHeaders,
+      headers: adminHeaders(),
       body: JSON.stringify({ label: "nope" }),
     });
     expect(res.status).toBe(400);
@@ -57,7 +57,7 @@ describe("admin routes", () => {
   it("registers a place and scrapes immediately", async () => {
     const res = await call("/admin/places", {
       method: "POST",
-      headers: adminHeaders,
+      headers: adminHeaders(),
       body: JSON.stringify({ cid: "2006223698496960123", label: "Test" }),
     });
     expect(res.status).toBe(201);
@@ -80,7 +80,7 @@ describe("admin routes", () => {
         "/admin/places",
         {
           method: "POST",
-          headers: adminHeaders,
+          headers: adminHeaders(),
           body: JSON.stringify({ cid: "1234567890" }),
         },
         testEnv,
@@ -96,14 +96,14 @@ describe("admin routes", () => {
   it("deletes a place", async () => {
     const created = await call("/admin/places", {
       method: "POST",
-      headers: adminHeaders,
+      headers: adminHeaders(),
       body: JSON.stringify({ cid: "5555555555" }),
     });
     const { place } = (await created.json()) as any;
 
     const del = await call(`/admin/places/${place.id}`, {
       method: "DELETE",
-      headers: adminHeaders,
+      headers: adminHeaders(),
     });
     expect(del.status).toBe(204);
 
@@ -126,7 +126,7 @@ describe("public route", () => {
   it("serves a registered place by cid and by place_id", async () => {
     const reg = await call("/admin/places", {
       method: "POST",
-      headers: adminHeaders,
+      headers: adminHeaders(),
       body: JSON.stringify({ cid: "7777777777" }),
     });
     expect(reg.status, await reg.clone().text()).toBe(201);
@@ -143,7 +143,7 @@ describe("public route", () => {
   it("serves a registered place by place_id", async () => {
     const reg = await call("/admin/places", {
       method: "POST",
-      headers: adminHeaders,
+      headers: adminHeaders(),
       body: JSON.stringify({ place_id: "ChIJregistered1" }),
     });
     expect(reg.status, await reg.clone().text()).toBe(201);

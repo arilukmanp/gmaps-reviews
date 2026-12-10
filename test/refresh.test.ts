@@ -72,6 +72,37 @@ describe("refreshPlace", () => {
     expect(runRows[0].trigger).toBe("admin");
   });
 
+  it("stores a place that has no reviews and no rating", async () => {
+    const place = await seedPlace();
+    const outcome = await refreshPlace(
+      {
+        db,
+        env: testEnv,
+        scrape: async () => ({
+          place: {
+            cid: "0x1:0x2",
+            placeId: null,
+            name: "Brand New Place",
+            rating: null,
+            totalReviews: null,
+          },
+          reviews: [],
+        }),
+      },
+      place,
+      "admin",
+    );
+
+    expect(outcome).toEqual({ status: "success", reviews: 0 });
+
+    const after = (await db.select().from(places).where(eq(places.id, place.id)))[0];
+    expect(after.status).toBe("ready");
+    expect(after.name).toBe("Brand New Place");
+    expect(after.rating).toBeNull();
+    expect(after.totalReviews).toBeNull();
+    expect(await db.select().from(reviews).where(eq(reviews.placeId, place.id))).toHaveLength(0);
+  });
+
   it("keeps previous reviews when a refresh fails", async () => {
     const place = await seedPlace();
     await refreshPlace({ db, env: testEnv, scrape: async () => scraped }, place, "cron");
