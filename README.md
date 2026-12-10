@@ -2,11 +2,11 @@
 
 Do you run a web agency? Do you need Google ratings and reviews as social proof on your client's website, but you would rather not pay for another API?
 
-This project does that one thing. It reads a Google Maps place on a schedule, keeps the rating, the review count and up to 100 reviews, then serves them as JSON. The client site fetches the JSON. There is no Google API key, no Google bill, and no scraping on every page view.
+This project does that one thing. You register any number of Google Maps places, one for each client site if you like, and it reads them all on a schedule, keeps the rating, the review count and up to 100 reviews, then serves each as JSON. There is no Google API key, no Google bill, and no scraping on every page view.
 
-It runs on Cloudflare Workers, with D1 for storage and Browser Run for the scraping. The free Workers plan gives 10 browser minutes a day, enough for about 20 places per refresh. A $5 Workers plan raises that to 10 browser hours a month.
+It runs on Cloudflare Workers, with D1 for storage and Playwright for the scraping. The free Workers plan gives 10 browser minutes a day, enough for about 20 places per refresh. A $5 Workers plan raises that to 10 browser hours a month.
 
-What the cron does, in plain words: twice a month, at 19:00 UTC on the 1st and 15th, it opens every registered place, reads the rating, the review count and the reviews, saves them, and closes the browser. Visitor traffic never touches Google. If a refresh fails, the previous data stays and the failure is recorded.
+Behind the scenes, twice a month, on the 1st and 15th at 19:00 UTC, the service opens every registered place, reads the rating, the review count and the reviews, and saves them to the database. Visitor traffic never touches Google. If a refresh/scraping fails, the previous data stays and the failure is recorded.
 
 ## Stack
 
@@ -24,7 +24,7 @@ What the cron does, in plain words: twice a month, at 19:00 UTC on the 1st and 1
 
 ## Install and run locally
 
-You need Node 24, pnpm, and a Cloudflare login that Alchemy can use (it reuses your wrangler session).
+You need Node 24+, pnpm, and a Cloudflare login that Alchemy can use (it reuses your wrangler session).
 
 ```sh
 pnpm install
@@ -52,7 +52,7 @@ curl -X POST https://<your-worker>.workers.dev/admin/places \
   -d '{"cid":"8940768362772546719","label":"Example place"}'
 ```
 
-Registration scrapes the place immediately, so you do not wait for the next cron run.
+Registration scrapes the place immediately, so you do not wait for the next scheduled run. Repeat the call for every place you need. The service holds as many as you register and refreshes all of them at the same schedule.
 
 ## List places
 
@@ -128,11 +128,11 @@ One refresh fetches up to 120 raw reviews, throws away the ones without text, so
 
 ## Change the schedule
 
-Edit the `crons` array in `alchemy.run.ts` and redeploy. Cron expressions are in UTC, so `0 19 1,15 * *` fires at 19:00 UTC on the 1st and 15th. Cloudflare does not support a literal "every 14 days", which is why the schedule uses two fixed dates per month.
+The default runs once every two weeks: `0 19 1,15 * *`, which fires at 19:00 UTC on the 1st and 15th. If you want once a month instead, change the `crons` array in `alchemy.run.ts` to `0 19 1 * *` and redeploy. Any cron expression Cloudflare supports works there, and one Worker can hold several. Expressions are in UTC, and Cloudflare does not support a literal "every 14 days", which is why the default uses two fixed dates per month.
 
 ## Connect it to a client site
 
-From the browser:
+Your client's website needs its rating and a few reviews on the page, and you do not want to build a scraper or manage a Google key for every project. Register the place once, then let the site fetch the JSON with a plain `fetch`. From the browser:
 
 ```js
 const res = await fetch(
@@ -159,6 +159,10 @@ Errors are small: `{"error":"not_found"}` for an unknown cid, `{"error":"unautho
 ## Limits and gotchas
 
 The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Public responses cache for 6 hours, so a deleted place can linger in an edge cache until that expires. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
+
+## Disclaimer
+
+This project reads data from the public Google Maps web frontend. It does not use the official Places API and is not affiliated with or endorsed by Google. Use it at your own risk. The maintainers accept no responsibility for any misuse, abuse, account restrictions, or other consequences that come from running it. If you need guaranteed terms and support, use the official API.
 
 ## License
 
