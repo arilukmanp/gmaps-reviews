@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1796925611762,
-      "tag": "0000_open_groot",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1796928566376,
-      "tag": "0001_free_shiva",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1796976862917,
-      "tag": "0002_youthful_pet_avengers",
+      "when": 1796981664476,
+      "tag": "0000_bright_warpath",
       "breakpoints": true
     }
   ]

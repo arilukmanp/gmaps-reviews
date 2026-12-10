@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3d36e869-ce3d-409e-9e72-412736ac7278",
+  "id": "1e761fa7-0e80-41c9-8192-8395f6c08530",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "places": {
@@ -14,18 +14,11 @@
           "notNull": true,
           "autoincrement": false
         },
-        "place_id": {
-          "name": "place_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "cid": {
           "name": "cid",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "label": {
@@ -94,13 +87,6 @@
         }
       },
       "indexes": {
-        "places_place_id_unique": {
-          "name": "places_place_id_unique",
-          "columns": [
-            "place_id"
-          ],
-          "isUnique": true
-        },
         "places_cid_unique": {
           "name": "places_cid_unique",
           "columns": [
@@ -112,12 +98,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "checkConstraints": {
-        "places_key_check": {
-          "name": "places_key_check",
-          "value": "\"places\".\"place_id\" is not null or \"places\".\"cid\" is not null"
-        }
-      }
+      "checkConstraints": {}
     },
     "reviews": {
       "name": "reviews",
@@ -153,6 +134,13 @@
         "rating": {
           "name": "rating",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

@@ -1,7 +1,6 @@
 CREATE TABLE `places` (
 	`id` text PRIMARY KEY NOT NULL,
-	`place_id` text,
-	`cid` text,
+	`cid` text NOT NULL,
 	`label` text,
 	`name` text,
 	`rating` real,
@@ -10,11 +9,9 @@ CREATE TABLE `places` (
 	`last_fetched_at` text,
 	`last_error` text,
 	`created_at` text NOT NULL,
-	`updated_at` text NOT NULL,
-	CONSTRAINT "places_key_check" CHECK("places"."place_id" is not null or "places"."cid" is not null)
+	`updated_at` text NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `places_place_id_unique` ON `places` (`place_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `places_cid_unique` ON `places` (`cid`);--> statement-breakpoint
 CREATE TABLE `reviews` (
 	`place_id` text NOT NULL,
@@ -22,6 +19,7 @@ CREATE TABLE `reviews` (
 	`author` text,
 	`avatar_url` text,
 	`rating` integer,
+	`url` text,
 	`text` text NOT NULL,
 	`posted_at` text,
 	`relative_date` text,
