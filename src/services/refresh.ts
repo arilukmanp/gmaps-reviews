@@ -63,6 +63,7 @@ export async function refreshPlace(
       author: r.author,
       avatarUrl: r.avatar,
       rating: r.rating,
+      url: r.url,
       text: r.text,
       postedAt: r.postedAt,
       relativeDate: r.relativeDate,

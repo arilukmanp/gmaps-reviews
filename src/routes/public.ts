@@ -11,6 +11,7 @@ function serializeReview(row: ReviewRow) {
     author: row.author,
     avatar: row.avatarUrl,
     rating: row.rating,
+    url: row.url,
     text: row.text,
     date: row.postedAt,
     relative_date: row.relativeDate,

@@ -13,6 +13,7 @@ const ok = (name: string): ScrapeResult => ({
       author: "x",
       avatar: null,
       rating: 4,
+      url: null,
       text: "ok",
       postedAt: "2026-01-01",
       relativeDate: "a day ago",

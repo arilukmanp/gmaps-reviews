@@ -22,6 +22,7 @@ export interface ScrapedReview {
   author: string | null;
   avatar: string | null;
   rating: number | null;
+  url: string | null;
   text: string;
   postedAt: string | null;
   relativeDate: string | null;
@@ -215,6 +216,7 @@ export async function scrapePlace(
                   author: r[3]?.[0] ?? null,
                   avatar: r[3]?.[1] ?? null,
                   rating: r[1] ?? null,
+                  url: r[12] ?? null,
                   text: String(r[27] ?? "").replace(/<br>/g, "\n"),
                   postedAt: Number.isFinite(postedAt)
                     ? new Date(postedAt).toISOString().slice(0, 10)

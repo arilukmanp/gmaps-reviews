@@ -17,6 +17,7 @@ const fakeScrape = async (): Promise<ScrapeResult> => ({
       author: "Budi",
       avatar: "https://example.com/a.jpg",
       rating: 5,
+      url: "https://www.google.com/maps/reviews/data=rv1",
       text: "mantap",
       postedAt: "2026-02-02",
       relativeDate: "a week ago",
@@ -138,6 +139,7 @@ describe("public route", () => {
     expect(body.place.rating).toBe(4.2);
     expect(body.reviews).toHaveLength(1);
     expect(body.reviews[0].text).toBe("mantap");
+    expect(body.reviews[0].url).toBe("https://www.google.com/maps/reviews/data=rv1");
   });
 
   it("serves a registered place by place_id", async () => {

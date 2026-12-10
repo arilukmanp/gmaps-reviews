@@ -87,6 +87,7 @@ Replaced per place on each successful refresh.
 | `author` | TEXT | |
 | `avatar_url` | TEXT NULL | |
 | `rating` | INTEGER | 1–5 |
+| `url` | TEXT NULL | review permalink (`maps/reviews/data=…!1s<reviewId>…`) |
 | `text` | TEXT NOT NULL | `<br>` → `\n` |
 | `posted_at` | TEXT NULL | `YYYY-MM-DD` from epoch ms |
 | `relative_date` | TEXT NULL | e.g. "a month ago" |
@@ -127,7 +128,7 @@ Steps:
    - first page `[null,[null×9,[null,2,null×7,20,null,[cid]]]]`
    - next pages use the returned cursor
    - stop at 6 pages (120 reviews) or when enough text reviews are collected
-6. Map each row: id `r[5]`, author `r[3][0]`, avatar `r[3][1]`, rating `r[1]`, text `r[27]`, date `r[2][2]` (epoch ms), photos = media items without a 6th slot, videos = media items with a 6th slot (`{thumbnail: m[0], url: m[5]}`).
+6. Map each row: id `r[5]`, author `r[3][0]`, avatar `r[3][1]`, rating `r[1]`, permalink `r[12]`, text `r[27]`, date `r[2][2]` (epoch ms), photos = media items without a 6th slot, videos = media items with a 6th slot (`{thumbnail: m[0], url: m[5]}`).
 7. Keep only reviews with text; sort rating desc, then date desc; take up to 20 (hard cap).
 8. Upsert place; delete + insert reviews; write `runs` row.
 
@@ -203,6 +204,7 @@ or
       "author": "Nuri Achmad",
       "avatar": "https://lh3.googleusercontent.com/a/…",
       "rating": 4,
+      "url": "https://www.google.com/maps/reviews/data=!4m8…!1sChZDSUhNMG9nS0VJQ0FnSUR2aUplbUhnEAE…",
       "text": "Untuk yg hobby mancing…",
       "date": "2024-12-17",
       "relative_date": "a year ago",

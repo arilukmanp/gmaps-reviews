@@ -20,6 +20,7 @@ const scraped: ScrapeResult = {
       author: "Ana",
       avatar: null,
       rating: 5,
+      url: "https://www.google.com/maps/reviews/data=review-1",
       text: "great",
       postedAt: "2026-01-01",
       relativeDate: "a month ago",

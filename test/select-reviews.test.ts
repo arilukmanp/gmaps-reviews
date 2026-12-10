@@ -7,6 +7,7 @@ function review(partial: Partial<ScrapedReview> = {}): ScrapedReview {
     author: "someone",
     avatar: null,
     rating: 5,
+    url: null,
     text: "text",
     postedAt: "2026-01-01",
     relativeDate: "a day ago",

@@ -40,6 +40,7 @@ export const reviews = sqliteTable(
     author: text("author"),
     avatarUrl: text("avatar_url"),
     rating: integer("rating"),
+    url: text("url"),
     text: text("text").notNull(),
     postedAt: text("posted_at"),
     relativeDate: text("relative_date"),
