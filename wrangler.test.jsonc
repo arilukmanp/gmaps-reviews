@@ -1,0 +1,18 @@
+{
+  "name": "gmaps-reviews-test",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gmaps-reviews-test",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "vars": {
+    "ADMIN_KEY": "test-admin",
+    "REVIEW_LIMIT": "20",
+    "REVIEW_PAGES": "6",
+    "CACHE_TTL": "21600"
+  }
+}

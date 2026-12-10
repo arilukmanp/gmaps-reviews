@@ -7,7 +7,8 @@
     "deploy": "alchemy deploy",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate --config database/drizzle.config.ts && node scripts/sync-migrations.mjs",
+    "place:add": "node scripts/place-add.mjs"
   },
   "dependencies": {
     "@cloudflare/playwright": "^1.4.0",
@@ -25,7 +26,7 @@
     "drizzle-kit": "^0.31.11",
     "effect": "^4.2.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2",
+    "vitest": "^4.1.12",
     "wrangler": "^4.172.1"
   }
 }

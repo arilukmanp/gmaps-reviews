@@ -12,13 +12,10 @@ No Google Places API key is involved: the source is the public Maps frontend its
 - [docs/plans/PLAN.md](docs/plans/PLAN.md) — implementation phases, tasks, verification.
 - [AGENTS.md](AGENTS.md) — rules for agents working in this repo.
 
-## Adding a place (after the service ships)
+## Adding a place
 
 ```sh
-curl -X POST https://<service-host>/admin/places \
-  -H "X-Admin-Key: $ADMIN_KEY" \
-  -H "content-type: application/json" \
-  -d '{"cid":"2006223698496960123","label":"Embung Krapyak"}'
+ADMIN_KEY=... SERVICE_URL=http://localhost:1337 pnpm place:add 2006223698496960123 "Embung Krapyak"
 ```
 
 Registration accepts a `place_id` (`ChIJ...`) or a decimal `cid`, and triggers an immediate scrape so the data is available without waiting for the monthly cron.

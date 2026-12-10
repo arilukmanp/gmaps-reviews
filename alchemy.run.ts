@@ -1,5 +1,6 @@
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 
 export default Alchemy.Stack(
@@ -21,6 +22,10 @@ export default Alchemy.Stack(
       env: {
         DB: db,
         BROWSER: Cloudflare.Browser(),
+        ADMIN_KEY: Config.Redacted("ADMIN_KEY"),
+        REVIEW_LIMIT: "20",
+        REVIEW_PAGES: "6",
+        CACHE_TTL: "21600",
       },
     });
 
