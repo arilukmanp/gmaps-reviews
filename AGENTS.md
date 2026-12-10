@@ -1,0 +1,25 @@
+# AGENTS.md
+
+## Invariants
+
+- Read routes (`/v1/...`) never touch Google and never launch a browser. They only read D1 (plus the Cache API).
+- Only two code paths may scrape: the monthly cron, and the admin register/refresh endpoints. Both call the same `refreshPlace()` function in `src/services/refresh.ts`.
+- A failed scrape must never erase the last good data. Upsert the place row only on success; record the error in `runs` and `places.last_error`.
+- Only registered places are scraped or served. An unknown id returns 404 without a Google call.
+- No Google API key exists in this project. The only secret is `ADMIN_KEY`.
+- Never log the admin key. Compare it in constant time.
+
+## Adding a place
+
+Documented in `README.md`; the canonical write path is `POST /admin/places` with `X-Admin-Key`. Also keep a `pnpm place:add` script that wraps the same request so local and remote use one procedure.
+
+## Docs
+
+- `docs/specs/SPEC.md` is the contract. Change it before changing behavior.
+- `docs/plans/PLAN.md` is the build order.
+
+## Stack rules
+
+- pnpm only; update deps with `pnpm add`/`pnpm up`, never by hand-editing versions.
+- Drizzle migrations are generated and committed; deploy consumes `database/migrations/*.sql` only (no `meta/` in the deploy folder).
+- Schema changes ship with a migration and a test that runs the shipped SQL.

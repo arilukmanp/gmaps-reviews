@@ -1,0 +1,31 @@
+{
+  "name": "gmaps-reviews",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev",
+    "deploy": "alchemy deploy",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@cloudflare/playwright": "^1.4.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/drizzle": "2.0.0-beta.88",
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "@effect/platform-node": "^4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "drizzle-kit": "^0.31.11",
+    "effect": "^4.2.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
+  }
+}
