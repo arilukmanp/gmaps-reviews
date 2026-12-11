@@ -52,7 +52,7 @@ curl -X POST https://<your-worker>.workers.dev/admin/places \
   -d '{"cid":"8940768362772546719","label":"Example place"}'
 ```
 
-Registration scrapes the place immediately, so you do not wait for the next scheduled run. Repeat the call for every place you need. The service holds as many as you register and refreshes all of them at the same schedule.
+Registration scrapes the place immediately, so you do not wait for the next scheduled run. Do not call refresh right after adding, because the add already did the work and a second scrape just spends browser time. Repeat the add call for every place you need. The service holds as many as you register and refreshes all of them at the same schedule.
 
 ## List places
 
@@ -67,6 +67,8 @@ curl https://<your-worker>.workers.dev/admin/places \
 curl -X POST https://<your-worker>.workers.dev/admin/places/8940768362772546719/refresh \
   -H "X-Admin-Key: $ADMIN_KEY"
 ```
+
+Refresh is for pulling new data before the next scheduled run. Adding a place already scrapes it, so refreshing immediately after an add is redundant and spends browser time twice. A refresh costs the same browser run as an add, roughly 20 to 70 seconds per place.
 
 ## Delete a place
 
@@ -150,15 +152,15 @@ CORS is open on the public route, so this works from any origin. From a server (
 | GET | `/` | none | health check |
 | GET | `/v1/places/:cid` | none | place data plus reviews; `?limit=` 1 to 100, default 20 |
 | GET | `/admin/places` | `X-Admin-Key` | list registered places |
-| POST | `/admin/places` | `X-Admin-Key` | register a cid and scrape it now |
-| POST | `/admin/places/:cid/refresh` | `X-Admin-Key` | scrape one place again |
+| POST | `/admin/places` | `X-Admin-Key` | register a cid and scrape it immediately |
+| POST | `/admin/places/:cid/refresh` | `X-Admin-Key` | scrape one place early; costs a browser run |
 | DELETE | `/admin/places/:cid` | `X-Admin-Key` | remove a place, its reviews, and its runs |
 
 Errors are small: `{"error":"not_found"}` for an unknown cid, `{"error":"unauthorized"}` without the admin key.
 
 ## Limits and gotchas
 
-The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Public responses cache for 6 hours, so a deleted place can linger in an edge cache until that expires. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
+The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Every add, refresh, and cron run spends that allowance. Add scrapes once, so a refresh right after an add pays twice for the same data. Public responses cache for 6 hours, so a deleted place can linger in an edge cache until that expires. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
 
 ## Disclaimer
 
