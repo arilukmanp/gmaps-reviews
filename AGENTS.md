@@ -24,5 +24,7 @@ Documented in `README.md` as plain curl calls. The canonical write path is `POST
 
 - pnpm only; update deps with `pnpm add`/`pnpm up`, never by hand-editing versions.
 - Drizzle migrations are generated and committed; deploy consumes `database/migrations/*.sql` only (no `meta/` in the deploy folder).
-- The D1 database has an explicit name, `<project>-db-prod` (here `gmaps-reviews-db-prod`). Never rely on Alchemy's generated `<app>-<stage>-<id>-<hash>` name.
+- The D1 database has an explicit name, `<project>-db-production` (here `gmaps-reviews-db-production`). Never rely on Alchemy's generated `<app>-<stage>-<id>-<hash>` name.
+- Deploy wiring lives in `infra/stack.ts` (Worker, D1, cron, bindings). Root `alchemy.run.ts` is only a re-export so Alchemy finds the stack.
+- Database files live under `database/`: `schema.ts`, `drizzle.config.ts`, `drizzle/` (drizzle-kit output and meta), and `migrations/` (flat SQL that Alchemy applies).
 - Schema changes ship with a migration and a test that runs the shipped SQL.

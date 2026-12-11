@@ -15,7 +15,7 @@ const modules = (
       options: { query: string; import: string; eager: boolean },
     ) => Record<string, string>;
   }
-).glob("../migrations/*.sql", { query: "?raw", import: "default", eager: true });
+).glob("../database/migrations/*.sql", { query: "?raw", import: "default", eager: true });
 
 const migrations = Object.entries(modules)
   .sort(([a], [b]) => a.localeCompare(b))

@@ -3,8 +3,8 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const from = "drizzle";
-const to = "migrations";
+const from = "database/drizzle";
+const to = "database/migrations";
 
 if (!existsSync(from)) {
   console.error(`No ${from}/ folder — run drizzle-kit generate first.`);

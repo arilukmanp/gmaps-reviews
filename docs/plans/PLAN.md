@@ -30,7 +30,7 @@ Verify: `pnpm check` passes on the placeholder; `pnpm ls alchemy` prints the ins
 
 ### Task 0.2: Alchemy stack skeleton (Worker + D1)
 
-**Files:** `alchemy.run.ts`
+**Files:** `infra/stack.ts` (root `alchemy.run.ts` re-exports it)
 
 - Declare the D1 database and the Worker (Hono entry) with the DB binding.
 - Read the installed `alchemy` `.d.ts` first: v2 uses `main`, `env`, Effect generators; v1 uses `entrypoint`, `bindings`.
@@ -197,9 +197,10 @@ Verify cron appears in the dashboard with `0 19 1,15 * *`.
 ```
 package.json
 tsconfig.json
-alchemy.run.ts
+infra/stack.ts
 database/schema.ts
 database/drizzle.config.ts
+database/drizzle/
 database/migrations/0000_*.sql
 src/index.ts
 src/app.ts

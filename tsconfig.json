@@ -11,5 +11,5 @@
     "types": ["@cloudflare/workers-types"],
     "lib": ["ES2022"]
   },
-  "include": ["src", "database", "test", "scripts", "alchemy.run.ts"]
+  "include": ["src", "database", "test", "scripts", "infra", "alchemy.run.ts"]
 }

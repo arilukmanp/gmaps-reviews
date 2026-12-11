@@ -154,7 +154,7 @@ One refresh fetches up to 120 raw reviews, throws away the ones without text, so
 
 ## Change the schedule
 
-The default runs once every two weeks: `0 19 1,15 * *`, which fires at 19:00 UTC on the 1st and 15th. If you want once a month instead, change the `crons` array in `alchemy.run.ts` to `0 19 1 * *` and redeploy. Any cron expression Cloudflare supports works there, and one Worker can hold several. Expressions are in UTC, and Cloudflare does not support a literal "every 14 days", which is why the default uses two fixed dates per month.
+The default runs once every two weeks: `0 19 1,15 * *`, which fires at 19:00 UTC on the 1st and 15th. If you want once a month instead, change the `crons` array in `infra/stack.ts` to `0 19 1 * *` and redeploy. Any cron expression Cloudflare supports works there, and one Worker can hold several. Expressions are in UTC, and Cloudflare does not support a literal "every 14 days", which is why the default uses two fixed dates per month.
 
 <p>&nbsp;</p>
 
