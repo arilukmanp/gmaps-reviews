@@ -141,6 +141,66 @@ describe("public route", () => {
     db = await resetDb();
   });
 
+  it("serves fresh data after a refresh even when the old response was cached", async () => {
+    let author = "Old Reviewer";
+    const mutableScrape = async (): Promise<ScrapeResult> => ({
+      place: {
+        cid: "8888888888",
+        name: "Cache Place",
+        rating: 4.4,
+        totalReviews: 10,
+      },
+      reviews: [
+        {
+          reviewId: "cache-review",
+          author,
+          avatar: null,
+          rating: 5,
+          url: null,
+          text: "review text",
+          postedAt: "2026-02-02",
+          relativeDate: "a week ago",
+          photos: [],
+          videos: [],
+          ownerResponse: null,
+        },
+      ],
+    });
+
+    const cacheApp = createApp({ scrape: mutableScrape });
+    const register = await cacheApp.request(
+      "/admin/places",
+      {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ cid: "8888888888" }),
+      },
+      testEnv,
+    );
+    expect(register.status, await register.clone().text()).toBe(201);
+
+    const first = await cacheApp.request("/v1/places/8888888888", {}, testEnv);
+    expect(first.status).toBe(200);
+    expect(((await first.json()) as any).reviews[0].author).toBe("Old Reviewer");
+
+    // Write around the API: a cache hit must still serve the old copy.
+    await db.update(reviews).set({ author: "DB Writer" }).where(eq(reviews.reviewId, "cache-review"));
+    const cached = await cacheApp.request("/v1/places/8888888888", {}, testEnv);
+    expect(((await cached.json()) as any).reviews[0].author).toBe("Old Reviewer");
+
+    author = "New Reviewer";
+    const refreshed = await cacheApp.request(
+      "/admin/places/8888888888/refresh",
+      { method: "POST", headers: adminHeaders() },
+      testEnv,
+    );
+    expect(refreshed.status, await refreshed.clone().text()).toBe(200);
+
+    const second = await cacheApp.request("/v1/places/8888888888", {}, testEnv);
+    expect(second.status).toBe(200);
+    expect(((await second.json()) as any).reviews[0].author).toBe("New Reviewer");
+  });
+
   it("returns 404 for an unknown identifier", async () => {
     const res = await call("/v1/places/doesnotexist");
     expect(res.status).toBe(404);

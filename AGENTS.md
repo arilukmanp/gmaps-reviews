@@ -3,6 +3,7 @@
 ## Invariants
 
 - Read routes (`/v1/...`) never touch Google and never launch a browser. They only read D1 (plus the Cache API).
+- The public cache key must include `place.updated_at` (the version) and the effective `limit`. Never cache on the raw URL alone, or a refresh keeps serving stale data until the TTL. Every successful or failed refresh writes a new `updated_at`, which revalidates the place everywhere.
 - Only two code paths may scrape: the cron (1st and 15th), and the admin register/refresh endpoints. Both call the same `refreshPlace()` function in `src/services/refresh.ts`. Register always scrapes once; a duplicate cid does not. Refresh is an explicit re-scrape, costs another browser run, and must never be called right after an add.
 - A failed scrape must never erase the last good data. Upsert the place row only on success; record the error in `runs` and `places.last_error`.
 - Only registered places are scraped or served. An unknown id returns 404 without a Google call.

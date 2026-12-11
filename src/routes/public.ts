@@ -42,6 +42,22 @@ export function publicRoutes() {
       MAX_LIMIT,
     );
 
+    // The version in the key is the place's updated_at. A successful add,
+    // refresh, or cron run writes a new timestamp, so the next request reads a
+    // fresh key in every colo instead of the stale entry. Limit is part of the
+    // key so each response shape caches on its own.
+    const url = new URL(c.req.url);
+    const cacheKey = new Request(
+      `${url.origin}/v1/places/${encodeURIComponent(place.cid)}?v=${encodeURIComponent(place.updatedAt)}&limit=${limit}`,
+      { method: "GET" },
+    );
+
+    const cache = (caches as unknown as { default?: Cache }).default;
+    if (cache) {
+      const hit = await cache.match(cacheKey).catch(() => undefined);
+      if (hit) return hit;
+    }
+
     const body = {
       place: {
         cid: place.cid,
@@ -65,14 +81,6 @@ export function publicRoutes() {
     };
 
     const ttl = Number(c.env.CACHE_TTL ?? 21600);
-    const cache = (caches as unknown as { default?: Cache }).default;
-    const cacheKey = new Request(new URL(c.req.url).toString(), { method: "GET" });
-
-    if (cache) {
-      const hit = await cache.match(cacheKey).catch(() => undefined);
-      if (hit) return hit;
-    }
-
     const response = c.json(body, 200, {
       "Cache-Control": `public, max-age=${Number.isFinite(ttl) ? ttl : 21600}`,
     });

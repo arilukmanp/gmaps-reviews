@@ -85,7 +85,7 @@ This removes the place, its reviews, and its run history.
 curl https://<your-worker>.workers.dev/v1/places/8940768362772546719
 ```
 
-The public route needs no key. Responses are cached at the edge for 6 hours.
+The public route needs no key. Responses are cached at the edge for 6 hours. The cache key includes the place's `updated_at` version, so every successful add, refresh, or cron run points the next request at a fresh key. Old entries expire on their own, and the refresh takes effect in every colo without a purge call. Each request still does one small D1 read to get the current version.
 
 ## Ask for a specific amount of reviews
 
