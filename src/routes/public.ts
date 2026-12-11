@@ -80,9 +80,16 @@ export function publicRoutes() {
           : [],
     };
 
-    const ttl = Number(c.env.CACHE_TTL ?? 21600);
+    const ttl = (value: string | undefined, fallback: number) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback;
+    };
+    const edgeTtl = ttl(c.env.CACHE_TTL, 604800);
+    const browserTtl = ttl(c.env.BROWSER_CACHE_TTL, 43200);
     const response = c.json(body, 200, {
-      "Cache-Control": `public, max-age=${Number.isFinite(ttl) ? ttl : 21600}`,
+      // Cloudflare (shared cache) uses s-maxage; browsers ignore it and use
+      // max-age. That gives a long edge TTL with a short browser TTL.
+      "Cache-Control": `public, max-age=${browserTtl}, s-maxage=${edgeTtl}`,
     });
 
     if (cache) {

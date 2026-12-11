@@ -218,6 +218,9 @@ describe("public route", () => {
     const byCid = await call("/v1/places/7777777777");
     expect(byCid.status).toBe(200);
     expect(byCid.headers.get("access-control-allow-origin")).toBe("*");
+    expect(byCid.headers.get("cache-control")).toBe(
+      "public, max-age=43200, s-maxage=604800",
+    );
     const body = (await byCid.json()) as any;
     expect(body.place.cid).toBe("7777777777");
     expect(body.place.place_id).toBeUndefined();

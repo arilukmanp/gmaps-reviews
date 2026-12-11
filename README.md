@@ -85,7 +85,7 @@ This removes the place, its reviews, and its run history.
 curl https://<your-worker>.workers.dev/v1/places/8940768362772546719
 ```
 
-The public route needs no key. Responses are cached at the edge for 6 hours. The cache key includes the place's `updated_at` version, so every successful add, refresh, or cron run points the next request at a fresh key. Old entries expire on their own, and the refresh takes effect in every colo without a purge call. Each request still does one small D1 read to get the current version.
+The public route needs no key. Responses are cached for 7 days at the edge and 12 hours in browsers. The cache key includes the place's `updated_at` version, so every successful add, refresh, or cron run points the next request at a fresh key. Old entries expire on their own, and the refresh takes effect at the edge without a purge call. Each request still does one small D1 read to get the current version.
 
 ## Ask for a specific amount of reviews
 
@@ -160,7 +160,7 @@ Errors are small: `{"error":"not_found"}` for an unknown cid, `{"error":"unautho
 
 ## Limits and gotchas
 
-The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Every add, refresh, and cron run spends that allowance. Add scrapes once, so a refresh right after an add pays twice for the same data. Public responses cache for 6 hours, so a deleted place can linger in an edge cache until that expires. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
+The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Every add, refresh, and cron run spends that allowance. Add scrapes once, so a refresh right after an add pays twice for the same data. Public responses cache for 7 days at the edge and 12 hours in browsers, so a visitor can hold an old copy for half a day after a refresh; the version key makes fresh data available at the edge on the next request. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
 
 ## Disclaimer
 

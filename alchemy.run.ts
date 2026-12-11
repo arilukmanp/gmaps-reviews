@@ -25,7 +25,8 @@ export default Alchemy.Stack(
         ADMIN_KEY: Config.Redacted("ADMIN_KEY"),
         REVIEW_LIMIT: "100",
         REVIEW_PAGES: "6",
-        CACHE_TTL: "21600",
+        CACHE_TTL: "604800",
+        BROWSER_CACHE_TTL: "43200",
       },
     });
 
