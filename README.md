@@ -8,6 +8,8 @@ It runs on Cloudflare Workers, with D1 for storage and Playwright for the scrapi
 
 Behind the scenes, twice a month, on the 1st and 15th at 19:00 UTC, the service opens every registered place, reads the rating, the review count and the reviews, and saves them to the database. Visitor traffic never touches Google. If a refresh/scraping fails, the previous data stays and the failure is recorded.
 
+<p>&nbsp;</p>
+
 ## Stack
 
 | Piece | Role |
@@ -22,6 +24,8 @@ Behind the scenes, twice a month, on the 1st and 15th at 19:00 UTC, the service 
 | Vitest with the Workers pool | tests |
 | pnpm | package manager |
 
+<p>&nbsp;</p>
+
 ## Install and run locally
 
 You need Node 24+, pnpm, and a Cloudflare login that Alchemy can use (it reuses your wrangler session).
@@ -33,6 +37,8 @@ ADMIN_KEY=dev-admin-key pnpm dev
 
 The Worker starts on http://localhost:1337. Local runs use a local Chrome, so they do not spend Cloudflare browser minutes.
 
+<p>&nbsp;</p>
+
 ## Deploy
 
 ```sh
@@ -40,6 +46,8 @@ ADMIN_KEY=some-long-random-string pnpm deploy
 ```
 
 Alchemy creates the D1 database, applies migrations, uploads the Worker, sets the cron triggers, and prints the deployed URL. Keep `ADMIN_KEY` somewhere safe. It is the only credential that can add, refresh, or delete places. For local runs it is read from `.dev.vars`, which is gitignored.
+
+<p>&nbsp;</p>
 
 ## Add a place
 
@@ -54,12 +62,16 @@ curl -X POST https://<your-worker>.workers.dev/admin/places \
 
 Registration scrapes the place immediately, so you do not wait for the next scheduled run. Do not call refresh right after adding, because the add already did the work and a second scrape just spends browser time. Repeat the add call for every place you need. The service holds as many as you register and refreshes all of them at the same schedule.
 
+<p>&nbsp;</p>
+
 ## List places
 
 ```sh
 curl https://<your-worker>.workers.dev/admin/places \
   -H "X-Admin-Key: $ADMIN_KEY"
 ```
+
+<p>&nbsp;</p>
 
 ## Refresh one place
 
@@ -70,6 +82,8 @@ curl -X POST https://<your-worker>.workers.dev/admin/places/8940768362772546719/
 
 Refresh is for pulling new data before the next scheduled run. Adding a place already scrapes it, so refreshing immediately after an add is redundant and spends browser time twice. A refresh costs the same browser run as an add, roughly 20 to 70 seconds per place.
 
+<p>&nbsp;</p>
+
 ## Delete a place
 
 ```sh
@@ -79,6 +93,8 @@ curl -X DELETE https://<your-worker>.workers.dev/admin/places/894076836277254671
 
 This removes the place, its reviews, and its run history.
 
+<p>&nbsp;</p>
+
 ## Read the data
 
 ```sh
@@ -87,6 +103,8 @@ curl https://<your-worker>.workers.dev/v1/places/8940768362772546719
 
 The public route needs no key. Responses are cached for 7 days at the edge and 12 hours in browsers. The cache key includes the place's `updated_at` version, so every successful add, refresh, or cron run points the next request at a fresh key. Old entries expire on their own, and the refresh takes effect at the edge without a purge call. Each request still does one small D1 read to get the current version.
 
+<p>&nbsp;</p>
+
 ## Ask for a specific amount of reviews
 
 ```sh
@@ -94,6 +112,8 @@ curl "https://<your-worker>.workers.dev/v1/places/8940768362772546719?limit=50"
 ```
 
 `limit` defaults to 20 and is capped at 100, which is everything the database keeps per place. Reviews come back sorted by rating, then by date.
+
+<p>&nbsp;</p>
 
 ## What comes back
 
@@ -124,13 +144,19 @@ curl "https://<your-worker>.workers.dev/v1/places/8940768362772546719?limit=50"
 }
 ```
 
+<p>&nbsp;</p>
+
 ## How many reviews you get
 
 One refresh fetches up to 120 raw reviews, throws away the ones without text, sorts the rest by rating and date, and stores at most 100 per place. A place with fewer reviews simply returns fewer.
 
+<p>&nbsp;</p>
+
 ## Change the schedule
 
 The default runs once every two weeks: `0 19 1,15 * *`, which fires at 19:00 UTC on the 1st and 15th. If you want once a month instead, change the `crons` array in `alchemy.run.ts` to `0 19 1 * *` and redeploy. Any cron expression Cloudflare supports works there, and one Worker can hold several. Expressions are in UTC, and Cloudflare does not support a literal "every 14 days", which is why the default uses two fixed dates per month.
+
+<p>&nbsp;</p>
 
 ## Connect it to a client site
 
@@ -145,6 +171,8 @@ const { place, reviews } = await res.json();
 
 CORS is open on the public route, so this works from any origin. From a server (Astro, Next, a Cloudflare Function) the same fetch works. For a static build, fetch at build time and rebuild when you want fresher numbers.
 
+<p>&nbsp;</p>
+
 ## API reference
 
 | Method | Path | Auth | What it does |
@@ -158,13 +186,19 @@ CORS is open on the public route, so this works from any origin. From a server (
 
 Errors are small: `{"error":"not_found"}` for an unknown cid, `{"error":"unauthorized"}` without the admin key.
 
+<p>&nbsp;</p>
+
 ## Limits and gotchas
 
 The free browser allowance is the real constraint: about 20 to 30 seconds per place, 10 minutes per day on the free plan. Every add, refresh, and cron run spends that allowance. Add scrapes once, so a refresh right after an add pays twice for the same data. Public responses cache for 7 days at the edge and 12 hours in browsers, so a visitor can hold an old copy for half a day after a refresh; the version key makes fresh data available at the edge on the next request. Reviews come from the public Maps frontend rather than an official API, so a Google payload change means patching the scraper. The `runs` table and the test suite exist to make that visible quickly.
 
+<p>&nbsp;</p>
+
 ## Disclaimer
 
 This project reads data from the public Google Maps web frontend. It does not use the official Places API and is not affiliated with or endorsed by Google. Use it at your own risk. The maintainers accept no responsibility for any misuse, abuse, account restrictions, or other consequences that come from running it. If you need guaranteed terms and support, use the official API.
+
+<p>&nbsp;</p>
 
 ## License
 

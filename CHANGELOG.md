@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12-11
+
+### Changed
+
+- Public responses revalidate automatically after every add, refresh, or cron run. The cache key carries the place's `updated_at` version, so fresh data is used on the next request without a purge call.
+- Edge caching is now 7 days (`s-maxage=604800`) and browser caching is 12 hours (`max-age=43200`). Both are configurable with `CACHE_TTL` and `BROWSER_CACHE_TTL`.
+
+### Why
+
+Ratings and reviews change slowly, and most traffic only needs the last stored copy. A long edge TTL keeps rebuilds rare and cuts D1 reads, while the 12-hour browser TTL stops client sites from calling the Worker on every page view. Revalidation still happens immediately after each add, refresh, or cron run through the versioned key, so the longer TTLs do not make the data stale. Fewer calls, less database work, and no browser minutes spent on reads.
+
 ## 1.0.0 - 2026-12-11
 
 First release.
