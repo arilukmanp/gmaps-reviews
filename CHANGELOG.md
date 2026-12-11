@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 - 2026-12-11
+
+### Changed
+
+- The production D1 database has an explicit name, `gmaps-reviews-db-production`, following the `<project>-db-production` convention instead of Alchemy's generated `<app>-<stage>-<id>-<hash>` name.
+- Database files now live under `database/`: `schema.ts`, `drizzle.config.ts`, `drizzle/` for drizzle-kit output, and `migrations/` for the flat SQL Alchemy applies.
+- Deploy wiring moved to `infra/stack.ts`. Root `alchemy.run.ts` is a thin re-export so `alchemy dev` and `alchemy deploy` still resolve the stack.
+
 ## 1.1.0 - 2026-12-11
 
 ### Changed
