@@ -24,4 +24,5 @@ Documented in `README.md` as plain curl calls. The canonical write path is `POST
 
 - pnpm only; update deps with `pnpm add`/`pnpm up`, never by hand-editing versions.
 - Drizzle migrations are generated and committed; deploy consumes `database/migrations/*.sql` only (no `meta/` in the deploy folder).
+- The D1 database has an explicit name, `<project>-db-prod` (here `gmaps-reviews-db-prod`). Never rely on Alchemy's generated `<app>-<stage>-<id>-<hash>` name.
 - Schema changes ship with a migration and a test that runs the shipped SQL.

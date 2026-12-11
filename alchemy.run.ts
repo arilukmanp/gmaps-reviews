@@ -12,6 +12,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     // Flat SQL folder, applied by Alchemy's D1 resource on reconcile.
     const db = yield* Cloudflare.D1.Database("gmaps-reviews-db", {
+      name: "gmaps-reviews-db-prod",
       migrations: "./migrations",
     });
 
